@@ -5,6 +5,10 @@ const dotenv = require("dotenv");
 const helmet = require("helmet");
 
 dotenv.config({ path: path.join(__dirname, ".env") });
+// Also load the repository-root .env used by the documented local setup.
+// Backend-specific values take precedence because dotenv does not overwrite
+// variables that were loaded by the first call.
+dotenv.config({ path: path.join(__dirname, "../.env") });
 
 const healthRoutes = require("./routes/healthRoutes");
 const apiRoutes = require("./routes/api");
@@ -45,7 +49,7 @@ app.use(
       ) {
         return callback(null, true);
       }
-      return callback(null, true); // Allow cross-origin with credentials safely
+      return callback(new Error('Not allowed by CORS'), false);
     },
     credentials: true,
   })

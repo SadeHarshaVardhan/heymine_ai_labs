@@ -4,21 +4,14 @@
 
 ---
 
-## 🏗️ Production Architecture
+## 🏗️ Deployment Architecture
 
 ```
 Developer pushes to GitHub (main branch)
          │
          ▼
-GitHub Actions CI/CD
-         │
-         ▼
-GitHub Container Registry (GHCR)
-ghcr.io/sadeharshavardhan/heymine_ai_labs:latest
-         │
-         ▼
-Azure Container Apps (eastasia)
-Backend API — Node.js 22 + JDK + GCC + G++ + Python3
+Render Blueprint (`render.yaml`) + Vercel Git integration
+Backend Docker service — Node.js 22 + JDK + GCC + G++ + Python3
          │
     ┌────┴────┐
     ▼         ▼
@@ -67,8 +60,7 @@ Vercel (Frontend — Static HTML/CSS/JS)
 | Database | Supabase PostgreSQL |
 | Key Encryption | AES-256-GCM |
 | Container | Docker (`node:22-bookworm-slim` + default-jdk + gcc + g++ + python3) |
-| Registry | GitHub Container Registry (GHCR) |
-| Backend Host | Azure Container Apps (Consumption tier, eastasia) |
+| Backend Host | Render Web Service (Docker) |
 | Frontend Host | Vercel (static) |
 
 ---
@@ -77,9 +69,7 @@ Vercel (Frontend — Static HTML/CSS/JS)
 
 ```
 heymine-ai-labs/
-├── .github/
-│   └── workflows/
-│       └── deploy_container_apps.yml   # CI/CD: GHCR push + Container Apps deploy
+├── render.yaml                         # Render Docker service + environment setup
 ├── config/                             # App configuration
 ├── controllers/
 │   ├── authController.js               # Auth endpoints
@@ -167,7 +157,7 @@ Copy `.env.example` to `.env` and fill in all values:
 | `GROQ_MODEL` | Groq model ID |
 | `SUPABASE_URL` | Supabase project URL |
 | `SUPABASE_ANON_KEY` | Supabase anon/public key |
-| `SUPABASE_SERVICE_KEY` | Supabase service role key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key (server only) |
 | `ENCRYPTION_KEY` | 64-char hex key for AES-256-GCM |
 | `FRONTEND_URL` | Vercel frontend URL (used for CORS) |
 
@@ -175,38 +165,32 @@ Copy `.env.example` to `.env` and fill in all values:
 
 ## 🚢 Production Deployment
 
-### Registry: GitHub Container Registry (GHCR)
-Image: `ghcr.io/sadeharshavardhan/heymine_ai_labs:latest`
+The repository includes a Render Blueprint at `render.yaml`. In Render, create a new Blueprint from this GitHub repository and deploy the `main` branch. Render builds `backend/Dockerfile` with the repository's backend directory as its build context. Pushes to `main` trigger Render deploys; Vercel continues deploying the static frontend from `frontend/`.
 
-The CI/CD workflow (`.github/workflows/deploy_container_apps.yml`) automatically:
-1. Builds the Docker image on every push to `main`
-2. Pushes to GHCR using the built-in `GITHUB_TOKEN` (no extra secrets)
-3. Deploys to Azure Container Apps via OIDC (no client secret stored)
+The backend's expected URL is `https://heymine-api.onrender.com`. If Render assigns a different URL, update the `window._HEYMINE_API_BASE` value in the frontend HTML pages before deploying the frontend.
 
-### Required GitHub Secrets
+### Render environment values
 
-| Secret | Value |
+Set these in the Render service's Environment page when prompted by the Blueprint. Use the existing Supabase project and Groq account values; do not put private keys in GitHub or source files.
+
+| Variable | Value |
 |---|---|
-| `AZURE_CLIENT_ID` | Service Principal App ID |
-| `AZURE_TENANT_ID` | Azure AD Tenant ID |
-| `AZURE_SUBSCRIPTION_ID` | Azure Subscription ID |
-| `AZURE_RESOURCE_GROUP` | `heymine-rg` |
-| `CONTAINER_APP_NAME` | `heymine-api` |
+| `SUPABASE_URL` | Existing Supabase project URL |
+| `SUPABASE_ANON_KEY` | Existing Supabase anon/public key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key (server only) |
+| `ENCRYPTION_KEY` | Existing 64-character hex AES-256 key |
+| `GROQ_API_KEY` | Groq API key |
+| `FRONTEND_URL` | Exact Vercel production origin, e.g. `https://your-app.vercel.app` |
 
-### Azure Resources
+The Blueprint sets `NODE_ENV=production`, `PORT=10000`, and a default `GROQ_MODEL`. Render's free instance can spin down when idle, so the first request after inactivity may take longer. Upgrade the Render service plan if a warm backend is needed for the demo.
 
-| Resource | Name | Region |
-|---|---|---|
-| Resource Group | `heymine-rg` | `eastasia` |
-| Container Apps Environment | `heymine-env` | `eastasia` |
-| Container App | `heymine-api` | `eastasia` |
+### Auth and callback URLs
+
+Login, signup, password reset, and session validation continue to use the existing Supabase Auth project through the Node API. In Supabase Authentication URL Configuration, set the Site URL to the Vercel production origin and allow the Vercel origin plus its `/login` and `/reset-password` redirect paths. No Azure credentials are needed.
 
 ### Health Check
 
-```
-GET https://heymine-api.<hash>.eastasia.azurecontainerapps.io/health
-→ {"status":"ok","timestamp":"..."}
-```
+`GET https://heymine-api.onrender.com/health` should return `{"status":"ok", ...}` after the first Render deploy completes.
 
 ---
 
@@ -215,5 +199,4 @@ GET https://heymine-api.<hash>.eastasia.azurecontainerapps.io/health
 - User Groq API keys are encrypted with AES-256-GCM before storage in Supabase.
 - CORS is restricted to `FRONTEND_URL` in production.
 - All API routes are protected by Supabase JWT middleware.
-- Secrets are injected as Container App secrets — never in code or workflow files.
-- The `GITHUB_TOKEN` used for GHCR is automatically scoped to the repository.
+- Secrets are set in Render's environment settings — never in code or workflow files.

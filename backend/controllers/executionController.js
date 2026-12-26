@@ -6,6 +6,7 @@
  */
 
 const localExecutionService = require('../services/localExecutionService');
+const judgeService = require('../services/judgeService');
 
 const SUPPORTED = ['python', 'java', 'c', 'cpp'];
 
@@ -39,7 +40,7 @@ exports.runCode = async (req, res) => {
 // ── Submit Code ───────────────────────────────────────────────────────────────
 exports.submitCode = async (req, res) => {
   try {
-    const { language, code, testCases } = req.body;
+    const { language, code, questionId } = req.body;
 
     if (!language || !code) {
       return res.status(400).json({ success: false, error: 'Missing required fields: language, code' });
@@ -47,49 +48,31 @@ exports.submitCode = async (req, res) => {
     if (!SUPPORTED.includes(language)) {
       return res.status(400).json({ success: false, error: `Unsupported language: ${language}` });
     }
-    if (!testCases || !Array.isArray(testCases) || testCases.length === 0) {
-      return res.status(400).json({ success: false, error: 'No test cases provided' });
-    }
 
-    const results = [];
-    for (const tc of testCases) {
-      try {
-        const result = await localExecutionService.execute({
-          language, code, stdin: tc.input || '', timeout: 5000,
-        });
-        const actual   = (result.stdout || '').trim();
-        const expected = String(tc.expected ?? '').trim();
-        results.push({
-          passed:   actual === expected,
-          input:    tc.input,
-          expected: tc.expected,
-          actual,
-          stdout:   result.stdout,
-          stderr:   result.stderr,
-          exitCode: result.exitCode,
-        });
-      } catch (err) {
-        results.push({
-          passed:   false,
-          input:    tc.input,
-          expected: tc.expected,
-          actual:   'Error: ' + err.message,
-          stdout:   '',
-          stderr:   err.message,
-          exitCode: 1,
-        });
-      }
-    }
+    const judgeResult = await judgeService.judge({ questionId, language, code });
 
-    const passedCount = results.filter(r => r.passed).length;
     return res.json({
       success: true,
-      results,
+      results: judgeResult.visibleResults.map((r, i) => ({
+        input:    r.input || '',
+        expected: r.expected || '',
+        actual:   r.actual || '',
+        passed:   r.passed,
+        stdout:   r.actual || '',
+        stderr:   r.stderr || '',
+        exitCode: r.exitCode || 0,
+      })),
       summary: {
-        total:  results.length,
-        passed: passedCount,
-        failed: results.length - passedCount,
+        total:  judgeResult.totalTests,
+        passed: judgeResult.totalPassed,
+        failed: judgeResult.totalFailed,
       },
+      verdict:       judgeResult.verdict,
+      isAccepted:    judgeResult.isAccepted,
+      hiddenPassed:  judgeResult.hiddenPassed,
+      visiblePassed: judgeResult.visiblePassed,
+      hiddenSummary: judgeResult.hiddenSummary,
+      executionTime: judgeResult.executionTime,
     });
 
   } catch (error) {

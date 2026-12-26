@@ -938,59 +938,66 @@
         return templates[lang] || templates.python;
     }
 
-    // ------------- Run all test cases for Submit -------------
+    // ------------- Submit all test cases via backend judgeService -------------
     async function runAllTestCases() {
         const code = STATE.editorInstance.getValue();
         const lang = STATE.language;
-        const results = [];
+        const questionId = STATE.problem?.id || 'unknown';
 
-        for (let i = 0; i < STATE.testCases.length; i++) {
-            const tc = STATE.testCases[i];
-            try {
-                const resp = await fetch(`${window.API_BASE_URL}/api/run`, {
-                    method: 'POST',
-                    headers: authHeaders(),
-                    body: JSON.stringify({
-                        language: lang,
-                        code: code,
-                        stdin: tc.input || '',
-                    }),
-                });
-                const data = await parseApiResponse(resp);
-                const actual = (data.stdout || '').trim();
-                const expected = String(tc.expected ?? '').trim();
-                const passed = actual === expected;
-                results.push({
-                    input: tc.input,
-                    expected: tc.expected,
-                    actual: actual,
-                    passed: passed,
-                });
-                STATE.results[i] = {
-                    status: passed ? 'passed' : 'failed',
-                    actual: actual,
-                    expected: tc.expected,
-                    input: tc.input,
-                };
-                renderTestCases();
-            } catch (err) {
-                results.push({
-                    input: tc.input,
-                    expected: tc.expected,
-                    actual: 'Error: ' + err.message,
-                    passed: false,
-                });
+        try {
+            const resp = await fetch(`${window.API_BASE_URL}/api/submit`, {
+                method: 'POST',
+                headers: authHeaders(),
+                body: JSON.stringify({
+                    language: lang,
+                    code: code,
+                    questionId: questionId,
+                }),
+            });
+            const data = await parseApiResponse(resp);
+
+            if (!data.success) {
+                throw new Error(data.error || 'Submission failed');
+            }
+
+            const results = data.results || [];
+
+            // Populate STATE.results for rendering
+            STATE.results = results.map((r, i) => ({
+                status: r.passed ? 'passed' : 'failed',
+                actual: r.actual || '',
+                expected: r.expected || '',
+                input: r.input || '',
+            }));
+
+            renderTestCases();
+
+            // Return in the same format as before for celebration/try-again logic
+            return results.map((r, i) => ({
+                input: r.input || '',
+                expected: r.expected || '',
+                actual: r.actual || '',
+                passed: r.passed,
+            }));
+        } catch (err) {
+            console.error('Submit error:', err);
+            // Mark all as failed on error
+            STATE.testCases.forEach((tc, i) => {
                 STATE.results[i] = {
                     status: 'failed',
                     actual: 'Error: ' + err.message,
                     expected: tc.expected,
                     input: tc.input,
                 };
-                renderTestCases();
-            }
+            });
+            renderTestCases();
+            return STATE.testCases.map((tc, i) => ({
+                input: tc.input,
+                expected: tc.expected,
+                actual: 'Error: ' + err.message,
+                passed: false,
+            }));
         }
-
-        return results;
     }
 
     // ------------- Celebration Modal (all tests passed) -------------
