@@ -157,7 +157,7 @@ Copy `.env.example` to `.env` and fill in all values:
 | `GROQ_MODEL` | Groq model ID |
 | `SUPABASE_URL` | Supabase project URL |
 | `SUPABASE_ANON_KEY` | Supabase anon/public key |
-| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key (server only) |
+| `SUPABASE_SERVICE_KEY` | Supabase service role/secret key (server only) |
 | `ENCRYPTION_KEY` | 64-char hex key for AES-256-GCM |
 | `FRONTEND_URL` | Vercel frontend URL (used for CORS) |
 
@@ -177,7 +177,7 @@ Set these in the Render service's Environment page when prompted by the Blueprin
 |---|---|
 | `SUPABASE_URL` | Existing Supabase project URL |
 | `SUPABASE_ANON_KEY` | Existing Supabase anon/public key |
-| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key (server only) |
+| `SUPABASE_SERVICE_KEY` | Supabase service role/secret key (server only) |
 | `ENCRYPTION_KEY` | Existing 64-character hex AES-256 key |
 | `GROQ_API_KEY` | Groq API key |
 | `FRONTEND_URL` | Exact Vercel production origin, e.g. `https://your-app.vercel.app` |
