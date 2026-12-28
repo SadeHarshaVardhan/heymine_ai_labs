@@ -13,6 +13,7 @@
 
 | File | Responsibility |
 |---|---|
+| `application.py` | Root local entry point that runs the complete local site and API |
 | `backend/app.py` | Flask application, CORS, rate limits, health check, and frontend-compatible API routes |
 | `backend/services/platform.py` | Supabase Auth/REST requests, profile access, Groq client setup, AES-GCM key encryption |
 | `backend/services/learning.py` | Groq learning features and Supabase question caching |
@@ -60,7 +61,7 @@ Copy-Item .env.example .env
 python app.py
 ```
 
-The API listens on `http://localhost:10000`. Local execution also needs a JDK, GCC, and G++ available on `PATH`.
+Open `http://localhost:10000` for the complete local app. Flask serves the existing `frontend/` files and its APIs from the same origin; local HTML responses use the local API URL without modifying frontend source. Local execution also needs a JDK, GCC, and G++ available on `PATH`.
 
 ## Deploy
 

@@ -26,25 +26,21 @@ GitHub `main` is the source for the Render Blueprint and Vercel deployments. The
 | POST | `/api/problem`, `/api/hint`, `/api/chat`, `/api/correct`, `/api/mentor/feedback` | AI learning features |
 | POST | `/api/run`, `/api/submit` | Execute code and judge submissions |
 
-## Local development on Windows
+## Run the whole app locally on Windows
 
 Install Python 3.10 or newer. To run the compiler locally, also install a JDK, GCC, and G++ and make sure `python`, `javac`, `gcc`, and `g++` are on `PATH`.
 
-From the repository root in PowerShell:
+From Command Prompt at the repository root:
 
-```powershell
-cd backend
+```cmd
 py -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-Copy-Item .env.example .env
-# Edit backend\.env with your existing Supabase, Groq, and encryption values
-python app.py
+.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+copy .env.example .env
+notepad .env
+.venv\Scripts\python.exe application.py
 ```
 
-The API runs at `http://localhost:10000`. The backend loads `backend/.env` first and then the repository-root `.env` for compatibility. The backend-specific file takes precedence. Do not commit either actual `.env` file.
-
-You can serve the unchanged frontend with the static hosting method you already use. For local frontend testing, its origin must be included in the backend CORS allowlist; the default allows common localhost ports.
+Enter your existing Supabase, Groq, and encryption values in `.env` if they are not already there. The app opens at `http://localhost:10000`: Flask serves both the existing frontend files and the API, and local page responses point to that local API. The source files in `frontend/` stay unchanged. The backend loads `backend/.env` first and then the repository-root `.env`; the backend-specific file takes precedence. Do not commit actual `.env` files.
 
 ## Docker
 

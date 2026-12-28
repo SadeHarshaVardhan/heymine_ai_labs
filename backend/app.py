@@ -9,7 +9,7 @@ from functools import wraps
 from pathlib import Path
 
 from dotenv import load_dotenv
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, make_response, request, send_from_directory
 from flask_cors import CORS
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
@@ -18,6 +18,7 @@ from werkzeug.exceptions import HTTPException
 # Local developer setup supports both existing env file locations. Container env
 # variables from Render take precedence over values in either file.
 BACKEND_DIR = Path(__file__).resolve().parent
+FRONTEND_DIR = BACKEND_DIR.parent / "frontend"
 load_dotenv(BACKEND_DIR / ".env", override=False)
 load_dotenv(BACKEND_DIR.parent / ".env", override=False)
 
@@ -38,7 +39,7 @@ from services.platform import (  # noqa: E402
 )
 
 
-app = Flask(__name__)
+app = Flask(__name__, static_folder=None)
 STARTED_AT = time.monotonic()
 app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
 frontend_url = os.getenv("FRONTEND_URL", "").strip().rstrip("/")
@@ -120,6 +121,42 @@ def health():
 @app.get("/version")
 def version():
     return jsonify({"name": "heymine-ai-labs-backend", "version": "3.0.0", "environment": os.getenv("NODE_ENV", os.getenv("FLASK_ENV", "development"))})
+
+
+def _serve_frontend_file(filename):
+    if not FRONTEND_DIR.is_dir():
+        raise ServiceError("Frontend files are not included in this backend container.", 404)
+    try:
+        response = make_response(send_from_directory(FRONTEND_DIR, filename))
+    except Exception:
+        raise ServiceError("Frontend page or asset not found.", 404)
+    if filename.lower().endswith(".html"):
+        html = response.get_data(as_text=True)
+        html = html.replace('window._HEYMINE_API_BASE = "https://heymine-api.onrender.com";', 'window._HEYMINE_API_BASE = "";')
+        response.set_data(html)
+    return response
+
+
+@app.get("/")
+def frontend_home():
+    return _serve_frontend_file("index.html")
+
+
+@app.get("/compiler")
+@app.get("/login")
+@app.get("/register")
+@app.get("/forgot-password")
+@app.get("/reset-password")
+@app.get("/settings")
+def frontend_page():
+    return _serve_frontend_file(f"{request.path.lstrip('/')}.html")
+
+
+@app.get("/<path:asset_path>")
+def frontend_asset(asset_path):
+    if asset_path.startswith("api/"):
+        return jsonify({"success": False, "error": "API endpoint not found"}), 404
+    return _serve_frontend_file(asset_path)
 
 
 def resolve_frontend_url():
