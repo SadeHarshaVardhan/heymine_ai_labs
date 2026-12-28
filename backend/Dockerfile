@@ -1,29 +1,20 @@
-FROM node:22-bookworm-slim
+FROM python:3.12-slim-bookworm
 
-# Prevent interactive prompts during apt install
-ENV DEBIAN_FRONTEND=noninteractive
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PORT=10000
 
-# Install OpenJDK (Java), GCC (C), G++ (C++), Python 3, and python-is-python3
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    default-jdk \
+    default-jdk-headless \
     gcc \
     g++ \
-    python3 \
-    python-is-python3 \
     && rm -rf /var/lib/apt/lists/*
 
-# Set working directory
 WORKDIR /app
+COPY requirements.txt ./requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy package files and install production dependencies
-COPY package*.json ./
-RUN npm ci --only=production
-
-# Copy remaining application source code
 COPY . .
 
-# Expose backend application port
-EXPOSE 8080
-
-# Production startup command
-CMD ["node", "server.js"]
+EXPOSE 10000
+CMD ["sh", "-c", "gunicorn --bind 0.0.0.0:${PORT:-10000} --workers 1 --threads 4 --timeout 120 app:app"]

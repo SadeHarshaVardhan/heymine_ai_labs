@@ -1,5 +1,7 @@
 # HeyMine AI Labs — Full Implementation Plan
 
+> Historical planning document. Its Node/Express, Azure, and Judge0 setup has been superseded. The current backend is Flask on Render; see `README.md` and `PROJECT_DOCUMENTATION.md` for the active setup.
+
 **Version**: 2.0  
 **Date**: 2026-09-03  
 **Status**: Awaiting Approval  

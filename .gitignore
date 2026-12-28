@@ -1,5 +1,7 @@
-# ── Dependencies ───────────────────────────────────────────
-node_modules/
+# ── Python dependencies / bytecode ─────────────────────────
+.venv/
+__pycache__/
+*.py[cod]
 
 # ── Environment / Secrets — NEVER commit these ─────────────
 .env
@@ -10,9 +12,6 @@ backend/.env.*
 !backend/.env.example
 
 # ── Logs ───────────────────────────────────────────────────
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
 *.log
 
 # ── OS junk ────────────────────────────────────────────────

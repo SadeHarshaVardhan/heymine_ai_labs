@@ -1,202 +1,81 @@
-# 🧠 HeyMine AI Labs
+# HeyMine AI Labs
 
-> An AI-powered programming learning platform where students master coding through gamified milestone progression. Combines interactive milestone roadmap paths, detailed 10-test-case judging, version history drafts, a statistics dashboard, and personalized post-submission AI mentoring feedback.
+HeyMine is a coding practice platform with a browser IDE, coding missions, AI tutoring, Supabase authentication and data, and execution for Python, Java, C, and C++.
 
----
+## Architecture
 
-## 🏗️ Deployment Architecture
+- **Frontend:** existing static HTML, CSS, and JavaScript, hosted on Vercel. The frontend files are unchanged by the Flask migration.
+- **Backend:** Python Flask API in `backend/app.py`, deployed on Render from `backend/Dockerfile`.
+- **Database and authentication:** Supabase Auth and PostgreSQL, using the existing project and schema.
+- **AI:** Groq API.
+- **Code execution:** child processes inside the backend container with a five-second timeout.
 
-```
-Developer pushes to GitHub (main branch)
-         │
-         ▼
-Render Blueprint (`render.yaml`) + Vercel Git integration
-Backend Docker service — Node.js 22 + JDK + GCC + G++ + Python3
-         │
-    ┌────┴────┐
-    ▼         ▼
-Supabase    Groq API
-(Auth +     (AI Mentor)
-PostgreSQL)
-         │
-         ▼
-Vercel (Frontend — Static HTML/CSS/JS)
-```
+GitHub `main` is the source for the Render Blueprint and Vercel deployments. The API routes and JSON response shapes remain compatible with the current frontend.
 
----
+## Backend routes
 
-## ✨ Features
+| Method | Route | Purpose |
+|---|---|---|
+| GET | `/health` | Render health check |
+| POST | `/api/auth/register` | Create a Supabase Auth account |
+| POST | `/api/auth/login` | Sign in |
+| POST | `/api/auth/forgot-password` | Send a reset email |
+| POST | `/api/auth/reset-password` | Set a new password from the reset token |
+| GET / PUT | `/api/user/me`, `/api/user/apikey`, `/api/user/toggle-key` | Profile and personal Groq key settings |
+| GET | `/api/missions`, `/api/missions/<id>`, `/api/missions/<id>/hints` | Local mission content |
+| POST | `/api/problem`, `/api/hint`, `/api/chat`, `/api/correct`, `/api/mentor/feedback` | AI learning features |
+| POST | `/api/run`, `/api/submit` | Execute code and judge submissions |
 
-### 1. 💻 Compiler & AI Mentor (`/compiler`)
-- **Multi-language code execution**: Python, Java, C, C++ — runs directly on the server via `child_process` (no third-party execution API).
-- **10-Test Case Judging**: Submissions judged against 5 visible and 5 hidden test cases.
-- **AI Post-Submission Mentor**: Automatic post-submission feedback — code review, optimization suggestions, and time/space complexity analysis powered by Groq.
-- **Conversational AI Tutor**: Inline chat for hints, explanations, and complexity queries.
-- **Version History & Restore**: Revisit previously accepted submissions and restore code drafts.
-- **Autosave Drafts**: Editor content saved to `localStorage` every 30 seconds.
+## Local development on Windows
 
-### 2. 🔐 Authentication (`/login`, `/register`, `/settings`)
-- Full auth flow: register, login, password reset, email confirmation.
-- Powered by Supabase Auth.
-- Per-user Groq API key management — stored AES-256-GCM encrypted in Supabase.
+Install Python 3.10 or newer. To run the compiler locally, also install a JDK, GCC, and G++ and make sure `python`, `javac`, `gcc`, and `g++` are on `PATH`.
 
-### 3. 📊 Statistics Dashboard (`/stats`)
-- XP, coins, streak, acceptance rate overview.
-- Submission heatmap (GitHub-style 90-day grid).
-- Language usage breakdown.
-- Badge showcase.
+From the repository root in PowerShell:
 
----
-
-## 🛠️ Tech Stack
-
-| Layer | Technology |
-|---|---|
-| Runtime | Node.js 22 |
-| Backend Framework | Express.js |
-| AI Integration | Groq SDK |
-| Code Execution | `localExecutionService.js` (`child_process` — javac, gcc, g++, python) |
-| Auth | Supabase Auth |
-| Database | Supabase PostgreSQL |
-| Key Encryption | AES-256-GCM |
-| Container | Docker (`node:22-bookworm-slim` + default-jdk + gcc + g++ + python3) |
-| Backend Host | Render Web Service (Docker) |
-| Frontend Host | Vercel (static) |
-
----
-
-## 📁 Project Structure
-
-```
-heymine-ai-labs/
-├── render.yaml                         # Render Docker service + environment setup
-├── config/                             # App configuration
-├── controllers/
-│   ├── authController.js               # Auth endpoints
-│   ├── chatController.js               # AI tutor chat
-│   ├── executionController.js          # Code run/submit
-│   ├── groqController.js               # Groq AI integration
-│   └── userController.js              # User profile & API key management
-├── middlewares/                        # Auth middleware
-├── models/                             # Data models
-├── repositories/                       # Data access layer
-├── routes/
-│   └── api.js                          # All API routes
-├── services/
-│   ├── aiMentorService.js              # Post-submission AI feedback (Groq)
-│   ├── judgeService.js                 # 10-case test engine
-│   ├── localExecutionService.js        # child_process execution (javac/gcc/g++/python)
-│   └── questionCacheService.js         # Supabase question cache
-├── public/
-│   ├── index.html                      # Landing page
-│   ├── compiler.html                   # Coding workspace
-│   ├── login.html / register.html      # Auth pages
-│   ├── settings.html                   # API key management
-│   ├── css/                            # Stylesheets
-│   └── js/
-│       ├── config.js                   # API_BASE_URL configuration
-│       ├── auth.js                     # Auth flow
-│       └── compiler.js                 # Compiler UI logic
-├── utils/
-│   └── testcaseValidator.js            # Output comparison
-├── supabase/                           # Supabase schema/migrations
-├── Dockerfile                          # node:22-bookworm-slim + JDK + GCC + G++ + Python3
-├── .dockerignore
-├── .env.example                        # Environment variable template
-├── package.json
-├── server.js                           # Express entry point
-└── vercel.json                         # Vercel routing config
+```powershell
+cd backend
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env
+# Edit backend\.env with your existing Supabase, Groq, and encryption values
+python app.py
 ```
 
----
+The API runs at `http://localhost:10000`. The backend loads `backend/.env` first and then the repository-root `.env` for compatibility. The backend-specific file takes precedence. Do not commit either actual `.env` file.
 
-## 🚀 Local Development
+You can serve the unchanged frontend with the static hosting method you already use. For local frontend testing, its origin must be included in the backend CORS allowlist; the default allows common localhost ports.
 
-### Prerequisites
-- Node.js ≥ 18
-- Docker (optional, for local container testing)
+## Docker
 
-### Install & Start
+From the repository root:
 
-```bash
-# Clone the repo
-git clone https://github.com/SadeHarshaVardhan/heymine_ai_labs.git
-cd heymine_ai_labs
-
-# Install dependencies
-npm install
-
-# Copy env template and fill in your values
-cp .env.example .env
-# Edit .env with your Supabase, Groq, and encryption keys
-
-# Start development server
-npm run dev
-# → http://localhost:3000
+```powershell
+docker build -t heymine-flask .\backend
+docker run --rm -p 10000:10000 --env-file .\backend\.env heymine-flask
 ```
 
-### Local Docker Test
+The image installs Python dependencies, a JDK, GCC, and G++. It does not install Node.js.
 
-```bash
-docker build -t heymine-local .
-docker run -p 3000:3000 --env-file .env heymine-local
-# → http://localhost:3000
-```
+## Render deployment
 
----
+The root `render.yaml` defines the Flask Docker service and auto-deploys commits on `main`. In Render, create or sync the Blueprint from this repository. Set these service environment variables in Render:
 
-## 🔑 Environment Variables
-
-Copy `.env.example` to `.env` and fill in all values:
-
-| Variable | Description |
-|---|---|
-| `PORT` | Server port (default: 3000) |
-| `NODE_ENV` | `development` or `production` |
-| `GROQ_API_KEY` | Groq API key (server-level fallback) |
-| `GROQ_MODEL` | Groq model ID |
-| `SUPABASE_URL` | Supabase project URL |
-| `SUPABASE_ANON_KEY` | Supabase anon/public key |
-| `SUPABASE_SERVICE_KEY` | Supabase service role/secret key (server only) |
-| `ENCRYPTION_KEY` | 64-char hex key for AES-256-GCM |
-| `FRONTEND_URL` | Vercel frontend URL (used for CORS) |
-
----
-
-## 🚢 Production Deployment
-
-The repository includes a Render Blueprint at `render.yaml`. In Render, create a new Blueprint from this GitHub repository and deploy the `main` branch. Render builds `backend/Dockerfile` with the repository's backend directory as its build context. Pushes to `main` trigger Render deploys; Vercel continues deploying the static frontend from `frontend/`.
-
-The backend's expected URL is `https://heymine-api.onrender.com`. If Render assigns a different URL, update the `window._HEYMINE_API_BASE` value in the frontend HTML pages before deploying the frontend.
-
-### Render environment values
-
-Set these in the Render service's Environment page when prompted by the Blueprint. Use the existing Supabase project and Groq account values; do not put private keys in GitHub or source files.
-
-| Variable | Value |
+| Name | Value |
 |---|---|
 | `SUPABASE_URL` | Existing Supabase project URL |
-| `SUPABASE_ANON_KEY` | Existing Supabase anon/public key |
-| `SUPABASE_SERVICE_KEY` | Supabase service role/secret key (server only) |
+| `SUPABASE_ANON_KEY` | Existing anon/public or publishable key |
+| `SUPABASE_SERVICE_KEY` | Existing service role or secret key; backend only |
 | `ENCRYPTION_KEY` | Existing 64-character hex AES-256 key |
-| `GROQ_API_KEY` | Groq API key |
-| `FRONTEND_URL` | Exact Vercel production origin, e.g. `https://your-app.vercel.app` |
+| `GROQ_API_KEY` | Existing Groq API key |
+| `FRONTEND_URL` | Exact production Vercel origin |
 
-The Blueprint sets `NODE_ENV=production`, `PORT=10000`, and a default `GROQ_MODEL`. Render's free instance can spin down when idle, so the first request after inactivity may take longer. Upgrade the Render service plan if a warm backend is needed for the demo.
+`FLASK_ENV=production`, `PORT=10000`, and `GROQ_MODEL` are set by the Blueprint. Keep secrets in Render’s Environment page, not in the repository. If the Blueprint already exists, add new `sync: false` values manually in the service’s Environment page.
 
-### Auth and callback URLs
+After deployment, check `https://<your-render-service>.onrender.com/health`. If the URL differs from `https://heymine-api.onrender.com`, update the existing frontend API URL in the HTML pages and redeploy Vercel.
 
-Login, signup, password reset, and session validation continue to use the existing Supabase Auth project through the Node API. In Supabase Authentication URL Configuration, set the Site URL to the Vercel production origin and allow the Vercel origin plus its `/login` and `/reset-password` redirect paths. No Azure credentials are needed.
+In Supabase **Authentication → URL Configuration**, set the Site URL to the Vercel production origin and allow the Vercel `/login` and `/reset-password` redirect URLs.
 
-### Health Check
+## Security note
 
-`GET https://heymine-api.onrender.com/health` should return `{"status":"ok", ...}` after the first Render deploy completes.
-
----
-
-## 🔒 Security Notes
-
-- User Groq API keys are encrypted with AES-256-GCM before storage in Supabase.
-- CORS is restricted to `FRONTEND_URL` in production.
-- All API routes are protected by Supabase JWT middleware.
-- Secrets are set in Render's environment settings — never in code or workflow files.
+The runner removes backend secrets from the child process environment and limits each run to five seconds. Student code still executes in the backend container, so this is suitable for a hackathon demo, not a hardened public judge. A production judge should isolate each submission in a separate sandbox/container with network and filesystem restrictions.
