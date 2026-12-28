@@ -39,7 +39,7 @@ Local development loads `backend/.env` first, then the repository root `.env`. R
 
 Production variable required for browser access:
 
-- `FRONTEND_URL` (exact Vercel origin; used by CORS)
+- `FRONTEND_URL` (`https://heymineailabs.vercel.app`; used by CORS)
 
 Optional variables for Supabase accounts, question cache, and AI features:
 

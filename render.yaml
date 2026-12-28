@@ -17,4 +17,4 @@ services:
       - key: GROQ_MODEL
         value: qwen/qwen3.8-27b
       - key: FRONTEND_URL
-        sync: false
+        value: https://heymineailabs.vercel.app

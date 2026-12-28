@@ -68,7 +68,7 @@ Add these optional environment variables in Render to enable accounts, stored pr
 | `SUPABASE_SERVICE_KEY` | Existing service role or secret key; backend only |
 | `ENCRYPTION_KEY` | Existing 64-character hex AES-256 key |
 | `GROQ_API_KEY` | Existing Groq API key |
-| `FRONTEND_URL` | Exact production Vercel origin |
+| `FRONTEND_URL` | `https://heymineailabs.vercel.app` |
 
 `FLASK_ENV=production`, `PORT=10000`, and `GROQ_MODEL` are set by the Blueprint. Keep secrets in Render’s Environment page, not in the repository. Because these credentials are optional, add them manually in the service’s Environment page when you want those features. Existing Render values are retained when the Blueprint is synced.
 
