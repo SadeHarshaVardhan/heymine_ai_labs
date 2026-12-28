@@ -131,6 +131,9 @@ def _serve_frontend_file(filename):
     except Exception:
         raise ServiceError("Frontend page or asset not found.", 404)
     if filename.lower().endswith(".html"):
+        # send_from_directory returns a direct-passthrough file response;
+        # disable streaming before reading HTML to apply the local API URL.
+        response.direct_passthrough = False
         html = response.get_data(as_text=True)
         html = html.replace('window._HEYMINE_API_BASE = "https://heymine-api.onrender.com";', 'window._HEYMINE_API_BASE = "";')
         response.set_data(html)
