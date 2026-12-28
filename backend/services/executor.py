@@ -15,6 +15,8 @@ BASE_DIR = Path(__file__).resolve().parents[1]
 DATA_DIR = BASE_DIR / "data"
 SUPPORTED = {"python", "java", "c", "cpp"}
 TIMEOUT_SECONDS = 5
+COMPILE_TIMEOUT_SECONDS = 30
+JAVA_STARTUP_TIMEOUT_SECONDS = 15
 
 
 def _safe_environment(work_dir: Path):
@@ -80,7 +82,11 @@ def execute(language: str, code: str, stdin="", timeout=TIMEOUT_SECONDS):
         elif language == "java":
             path = work / "Main.java"
             path.write_text(code, encoding="utf-8")
-            compile_result = _invoke(["javac", str(path)], "", work, timeout)
+            # The JVM toolchain can take noticeably longer to start on a cold
+            # Render instance than the learner's program itself. Keep compile
+            # and execution limits separate so a tiny Java program doesn't get
+            # reported as TLE just because javac/JVM startup used the 5s limit.
+            compile_result = _invoke(["javac", str(path)], "", work, COMPILE_TIMEOUT_SECONDS)
             if compile_result["exitCode"] != 0 or compile_result["timedOut"]:
                 return compile_result
             command = ["java", "-cp", str(work), "Main"]
@@ -95,7 +101,8 @@ def execute(language: str, code: str, stdin="", timeout=TIMEOUT_SECONDS):
             if compile_result["exitCode"] != 0 or compile_result["timedOut"]:
                 return compile_result
             command = [str(binary)]
-        return _invoke(command, stdin, work, timeout)
+        run_timeout = JAVA_STARTUP_TIMEOUT_SECONDS if language == "java" else timeout
+        return _invoke(command, stdin, work, run_timeout)
 
 
 def _read_json(path: Path):
