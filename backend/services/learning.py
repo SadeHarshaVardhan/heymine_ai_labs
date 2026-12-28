@@ -7,7 +7,7 @@ import re
 import time
 import uuid
 
-from services.executor import get_hints
+from services.executor import get_hints, get_mission
 from services.platform import ServiceError, call_groq, rest_request
 
 
@@ -101,10 +101,17 @@ def generate_problem(difficulty="easy", topic=None, user_id=None):
     prompt = f"Generate a {difficulty} coding problem."
     if topic:
         prompt += f" Topic: {topic}."
-    content = call_groq([
-        {"role": "system", "content": PROBLEM_SYSTEM},
-        {"role": "user", "content": prompt + " Return only valid JSON."},
-    ], user_id=user_id, temperature=0.7, max_tokens=2000, json_mode=True)
+    try:
+        content = call_groq([
+            {"role": "system", "content": PROBLEM_SYSTEM},
+            {"role": "user", "content": prompt + " Return only valid JSON."},
+        ], user_id=user_id, temperature=0.7, max_tokens=2000, json_mode=True)
+    except ServiceError as exc:
+        if exc.status == 503:
+            # Guest compiler stays useful without Supabase or a Groq key.
+            # The mission and judge cases are bundled with the repository.
+            return get_mission("HM001"), "local_fallback"
+        raise
     try:
         problem = json.loads(content)
     except ValueError as exc:

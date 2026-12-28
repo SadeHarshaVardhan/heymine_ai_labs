@@ -37,14 +37,17 @@ The Flask API keeps the route paths and JSON shapes used by `frontend/js/auth.js
 
 Local development loads `backend/.env` first, then the repository root `.env`. Render reads environment values from the service configuration, never from a checked-in file.
 
-Required production variables:
+Production variable required for browser access:
+
+- `FRONTEND_URL` (exact Vercel origin; used by CORS)
+
+Optional variables for Supabase accounts, question cache, and AI features:
 
 - `SUPABASE_URL`
 - `SUPABASE_ANON_KEY`
 - `SUPABASE_SERVICE_KEY` (backend only; `SUPABASE_SERVICE_ROLE_KEY` is still accepted as an alias)
 - `ENCRYPTION_KEY` (existing 64-character hex key; retain it to decrypt previously stored Groq keys)
 - `GROQ_API_KEY`
-- `FRONTEND_URL` (exact Vercel origin)
 
 The Render Blueprint also sets `FLASK_ENV=production`, `PORT=10000`, and `GROQ_MODEL`.
 

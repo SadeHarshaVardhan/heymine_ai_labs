@@ -10,6 +10,8 @@ HeyMine is a coding practice platform with a browser IDE, coding missions, AI tu
 - **AI:** Groq API.
 - **Code execution:** child processes inside the backend container with a five-second timeout.
 
+The compiler supports guest use. Supabase is optional: bundled missions and their test cases are local, so guests can run and submit code without an account or database connection. Groq is also optional for code execution; without a Groq key, the compiler opens a bundled starter mission and AI teaching features are unavailable.
+
 GitHub `main` is the source for the Render Blueprint and Vercel deployments. The API routes and JSON response shapes remain compatible with the current frontend.
 
 ## Backend routes
@@ -55,7 +57,9 @@ The image installs Python dependencies, a JDK, GCC, and G++. It does not install
 
 ## Render deployment
 
-The root `render.yaml` defines the Flask Docker service and auto-deploys commits on `main`. In Render, create or sync the Blueprint from this repository. Set these service environment variables in Render:
+The root `render.yaml` defines the Flask Docker service and auto-deploys commits on `main`. In Render, create or sync the Blueprint from this repository. For a guest-only compiler, the Blueprint does not require database or AI credentials. Set `FRONTEND_URL` to the exact Vercel origin for production CORS.
+
+Add these optional environment variables in Render to enable accounts, stored profiles/question cache, personal AI keys, and AI tutoring:
 
 | Name | Value |
 |---|---|
@@ -66,11 +70,11 @@ The root `render.yaml` defines the Flask Docker service and auto-deploys commits
 | `GROQ_API_KEY` | Existing Groq API key |
 | `FRONTEND_URL` | Exact production Vercel origin |
 
-`FLASK_ENV=production`, `PORT=10000`, and `GROQ_MODEL` are set by the Blueprint. Keep secrets in Render’s Environment page, not in the repository. If the Blueprint already exists, add new `sync: false` values manually in the service’s Environment page.
+`FLASK_ENV=production`, `PORT=10000`, and `GROQ_MODEL` are set by the Blueprint. Keep secrets in Render’s Environment page, not in the repository. Because these credentials are optional, add them manually in the service’s Environment page when you want those features. Existing Render values are retained when the Blueprint is synced.
 
 After deployment, check `https://<your-render-service>.onrender.com/health`. If the URL differs from `https://heymine-api.onrender.com`, update the existing frontend API URL in the HTML pages and redeploy Vercel.
 
-In Supabase **Authentication → URL Configuration**, set the Site URL to the Vercel production origin and allow the Vercel `/login` and `/reset-password` redirect URLs.
+When Supabase auth is enabled, in Supabase **Authentication → URL Configuration**, set the Site URL to the Vercel production origin and allow the Vercel `/login` and `/reset-password` redirect URLs.
 
 ## Security note
 
